@@ -1,26 +1,11 @@
-#include "source/StringSource.hpp"
-#include "source/FileSource.hpp"
 #include "lexer/Lexer.hpp"
 #include "lexer/Token.hpp"
-#include "source/SourceLocation.hpp"
+#include "source/CharSource.hpp"
 
 #include <fstream>
 #include <iostream>
-#include <sstream>
+#include <stdexcept>
 #include <string>
-
-static std::string readFileToString(const std::string& path) {
-   std::ifstream file(path);
-
-
-   if (!file) {
-      throw std::runtime_error("Nie można otworzyć pliku: " + path);
-   }
-
-   std::ostringstream buffer;
-   buffer << file.rdbuf();
-   return buffer.str();
-}
 
 int main(int argc, char** argv) {
    if (argc < 2) {
@@ -28,17 +13,16 @@ int main(int argc, char** argv) {
       return 1;
    }
 
-   //SourceLocation sc = SourceLocation{"file1.djm", 5, 10};
-   //makeBoolToken("true1", sc, true);
-
    const std::string path = argv[1];
 
    try {
-      //std::string content = readFileToString(path);
-      //StringSource source(path, content);
-      FileSource fileSource(path);
+      std::ifstream input(path, std::ios::binary);
+      if (!input) {
+         throw std::runtime_error("Nie można otworzyć pliku: " + path);
+      }
 
-      Lexer lexer(fileSource);
+      CharSource source(input, path);
+      Lexer lexer(source);
 
       int i = 0;
 

@@ -38,7 +38,7 @@ class User {
       return User.userCount
    }
    fun equals(other: User) -> bool {
-      return this.name == other.name && this.age == other.age && this.country ==
+      return this.name == other.name and this.age == other.age and this.country ==
       other.country
    }
    fun compare(other: User) -> int {

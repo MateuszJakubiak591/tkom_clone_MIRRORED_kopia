@@ -13,19 +13,18 @@ public:
 
 private:
    CharSource& source_;
+   SourceLocation location_;
+   std::optional<char> current_;
+   SourceLocation nextLocation_;
+   std::optional<char> next_;
 
    int parenDepth_ = 0;
    int bracketDepth_ = 0;
 
-   std::optional<Token> skipIgnored();
-
-   void skipWhitespace();
-   void skipLineComment();
-
-   std::optional<Token> skipBlockComment();
-   //std::optional<Token> readNewlineIfNeeded();
-   std::optional<Token> readNewline();
-   
+   char advance();
+   bool match(char expected);
+   bool skipWhitespace();
+   bool skipComment(std::optional<Token>& error);
 
    std::optional<Token> readSymbolOrOperator(char c, SourceLocation start);
 
@@ -34,5 +33,4 @@ private:
    Token readNumberLiteral(char first, SourceLocation start);
    Token readIdentifierOrKeyword(char first, SourceLocation start);
 
-   bool readDigitSequenceRest(std::string& text);
 };

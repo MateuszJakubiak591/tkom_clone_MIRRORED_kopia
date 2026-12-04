@@ -14,7 +14,7 @@ TEST(LexerKeywords, KeywordsAndTypes) {
 
    const auto tokens = tokenizeString("keywords.djm", code);
 
-   assertToken(tokens[0], TokenType::KwClass, "class", 1, 1);
+   assertToken(tokens[0], TokenType::Identifier, "class", 1, 1);
    assertToken(tokens[1], TokenType::Identifier, "User", 1, 7);
    assertToken(tokens[2], TokenType::LBrace, "{", 1, 12);
    assertToken(tokens[3], TokenType::Newline, "\\n", 1, 13);
@@ -47,7 +47,7 @@ TEST(LexerKeywords, KeywordsAndTypes) {
    assertToken(tokens[25], TokenType::EndOfFile, "", 6, 1);
 }
 
-TEST(LexerKeywords, AllSimpleKeywords) {
+TEST(LexerKeywords, RecognizesKeywordsAndFormerKeywords) {
    const std::string code =
       "int uint float bool char string list void\n"
       "class fun return mut private static\n"
@@ -58,7 +58,7 @@ TEST(LexerKeywords, AllSimpleKeywords) {
    const auto tokens = tokenizeString("all_keywords.djm", code);
 
    assertToken(tokens[0], TokenType::KwInt, "int", 1, 1);
-   assertToken(tokens[1], TokenType::KwUint, "uint", 1, 5);
+   assertToken(tokens[1], TokenType::Identifier, "uint", 1, 5);
    assertToken(tokens[2], TokenType::KwFloat, "float", 1, 10);
    assertToken(tokens[3], TokenType::KwBool, "bool", 1, 16);
    assertToken(tokens[4], TokenType::KwChar, "char", 1, 21);
@@ -67,12 +67,12 @@ TEST(LexerKeywords, AllSimpleKeywords) {
    assertToken(tokens[7], TokenType::KwVoid, "void", 1, 38);
    assertToken(tokens[8], TokenType::Newline, "\\n", 1, 42);
 
-   assertToken(tokens[9], TokenType::KwClass, "class", 2, 1);
+   assertToken(tokens[9], TokenType::Identifier, "class", 2, 1);
    assertToken(tokens[10], TokenType::KwFun, "fun", 2, 7);
    assertToken(tokens[11], TokenType::KwReturn, "return", 2, 11);
    assertToken(tokens[12], TokenType::KwMut, "mut", 2, 18);
-   assertToken(tokens[13], TokenType::KwPrivate, "private", 2, 22);
-   assertToken(tokens[14], TokenType::KwStatic, "static", 2, 30);
+   assertToken(tokens[13], TokenType::Identifier, "private", 2, 22);
+   assertToken(tokens[14], TokenType::Identifier, "static", 2, 30);
    assertToken(tokens[15], TokenType::Newline, "\\n", 2, 36);
 
    assertToken(tokens[16], TokenType::KwIf, "if", 3, 1);
@@ -89,10 +89,38 @@ TEST(LexerKeywords, AllSimpleKeywords) {
 
    assertToken(tokens[26], TokenType::OpAs, "as", 5, 1);
    assertToken(tokens[27], TokenType::OpContains, "contains", 5, 4);
-   assertToken(tokens[28], TokenType::OpCount, "count", 5, 13);
-   assertToken(tokens[29], TokenType::OpReverse, "reverse", 5, 19);
-   assertToken(tokens[30], TokenType::OpFlatten, "flatten", 5, 27);
+   assertToken(tokens[28], TokenType::Identifier, "count", 5, 13);
+   assertToken(tokens[29], TokenType::Identifier, "reverse", 5, 19);
+   assertToken(tokens[30], TokenType::Identifier, "flatten", 5, 27);
    assertToken(tokens[31], TokenType::Newline, "\\n", 5, 34);
 
    assertToken(tokens[32], TokenType::EndOfFile, "", 6, 1);
+}
+
+TEST(LexerKeywords, RecognizesElseIfAndLogicalWords) {
+   const auto tokens = tokenizeString("conditions.djm", "elseif and or else if android orchid elseif_flag");
+
+   ASSERT_EQ(tokens.size(), 9u);
+   assertToken(tokens[0], TokenType::KwElseIf, "elseif", 1, 1);
+   assertToken(tokens[1], TokenType::LogicAnd, "and", 1, 8);
+   assertToken(tokens[2], TokenType::LogicOr, "or", 1, 12);
+   assertToken(tokens[3], TokenType::KwElse, "else", 1, 15);
+   assertToken(tokens[4], TokenType::KwIf, "if", 1, 20);
+   assertToken(tokens[5], TokenType::Identifier, "android", 1, 23);
+   assertToken(tokens[6], TokenType::Identifier, "orchid", 1, 31);
+   assertToken(tokens[7], TokenType::Identifier, "elseif_flag", 1, 38);
+   assertToken(tokens[8], TokenType::EndOfFile, "", 1, 49);
+}
+
+TEST(LexerKeywords, RejectsFormerSymbolicOperatorsAndKeepsMap) {
+   const auto tokens = tokenizeString("operators.djm", "&& || % |>");
+
+   ASSERT_EQ(tokens.size(), 7u);
+   assertToken(tokens[0], TokenType::Invalid, "&", 1, 1);
+   assertToken(tokens[1], TokenType::Invalid, "&", 1, 2);
+   assertToken(tokens[2], TokenType::Invalid, "|", 1, 4);
+   assertToken(tokens[3], TokenType::Invalid, "|", 1, 5);
+   assertToken(tokens[4], TokenType::Invalid, "%", 1, 7);
+   assertToken(tokens[5], TokenType::OpMap, "|>", 1, 9);
+   assertToken(tokens[6], TokenType::EndOfFile, "", 1, 11);
 }

@@ -10,8 +10,8 @@ TEST(LexerNumbers, IntegerLiterals) {
    const std::string code =
       "int a = 0\n"
       "int b = 123\n"
-      "int c = 1_000\n"
-      "int d = 2_147_483_647\n";
+      "int c = 1000\n"
+      "int d = 2147483647\n";
 
    const auto tokens = tokenizeString("integer_literals.djm", code);
 
@@ -31,15 +31,15 @@ TEST(LexerNumbers, IntegerLiterals) {
    assertToken(tokens[10], TokenType::KwInt, "int", 3, 1);
    assertToken(tokens[11], TokenType::Identifier, "c", 3, 5);
    assertToken(tokens[12], TokenType::Assign, "=", 3, 7);
-   assertToken(tokens[13], TokenType::IntLiteral, "1_000", 3, 9);
-   assertToken(tokens[14], TokenType::Newline, "\\n", 3, 14);
+   assertToken(tokens[13], TokenType::IntLiteral, "1000", 3, 9);
+   assertToken(tokens[14], TokenType::Newline, "\\n", 3, 13);
 
    assertToken(tokens[15], TokenType::KwInt, "int", 4, 1);
    assertToken(tokens[16], TokenType::Identifier, "d", 4, 5);
    assertToken(tokens[17], TokenType::Assign, "=", 4, 7);
-   assertToken(tokens[18], TokenType::IntLiteral, "2_147_483_647", 4, 9);
+   assertToken(tokens[18], TokenType::IntLiteral, "2147483647", 4, 9);
    EXPECT_EQ(std::get<int64_t>(tokens[18].value()), 2147483647);
-   assertToken(tokens[19], TokenType::Newline, "\\n", 4, 22);
+   assertToken(tokens[19], TokenType::Newline, "\\n", 4, 19);
 
    assertToken(tokens[20], TokenType::EndOfFile, "", 5, 1);
 }
@@ -48,8 +48,8 @@ TEST(LexerNumbers, FloatLiterals) {
    const std::string code =
       "float a = 0.0\n"
       "float b = 123.456\n"
-      "float c = 1_000.25\n"
-      "float d = 3.141_592\n";
+      "float c = 1000.25\n"
+      "float d = 3.141592\n";
 
    const auto tokens = tokenizeString("float_literals.djm", code);
 
@@ -69,32 +69,32 @@ TEST(LexerNumbers, FloatLiterals) {
    assertToken(tokens[10], TokenType::KwFloat, "float", 3, 1);
    assertToken(tokens[11], TokenType::Identifier, "c", 3, 7);
    assertToken(tokens[12], TokenType::Assign, "=", 3, 9);
-   assertToken(tokens[13], TokenType::FloatLiteral, "1_000.25", 3, 11);
-   assertToken(tokens[14], TokenType::Newline, "\\n", 3, 19);
+   assertToken(tokens[13], TokenType::FloatLiteral, "1000.25", 3, 11);
+   assertToken(tokens[14], TokenType::Newline, "\\n", 3, 18);
 
    assertToken(tokens[15], TokenType::KwFloat, "float", 4, 1);
    assertToken(tokens[16], TokenType::Identifier, "d", 4, 7);
    assertToken(tokens[17], TokenType::Assign, "=", 4, 9);
-   assertToken(tokens[18], TokenType::FloatLiteral, "3.141_592", 4, 11);
-   assertToken(tokens[19], TokenType::Newline, "\\n", 4, 20);
+   assertToken(tokens[18], TokenType::FloatLiteral, "3.141592", 4, 11);
+   assertToken(tokens[19], TokenType::Newline, "\\n", 4, 19);
 
    assertToken(tokens[20], TokenType::EndOfFile, "", 5, 1);
 }
 
 TEST(LexerNumbers, InvalidNumberLiterals) {
    const std::string code =
-      "int a = 1__000\n"
+      "int a = 1_000\n"
       "int b = 123_\n"
       "float c = 1_.5\n"
-      "float d = 1.2__3\n"; 
+      "float d = 1.2_3\n";
 
    const auto tokens = tokenizeString("invalid_number_literals.djm", code);
 
    assertToken(tokens[0], TokenType::KwInt, "int", 1, 1);
    assertToken(tokens[1], TokenType::Identifier, "a", 1, 5);
    assertToken(tokens[2], TokenType::Assign, "=", 1, 7);
-   assertToken(tokens[3], TokenType::Invalid, "1__000", 1, 9);
-   assertToken(tokens[4], TokenType::Newline, "\\n", 1, 15);
+   assertToken(tokens[3], TokenType::Invalid, "1_000", 1, 9);
+   assertToken(tokens[4], TokenType::Newline, "\\n", 1, 14);
 
    assertToken(tokens[5], TokenType::KwInt, "int", 2, 1);
    assertToken(tokens[6], TokenType::Identifier, "b", 2, 5);
@@ -111,8 +111,37 @@ TEST(LexerNumbers, InvalidNumberLiterals) {
    assertToken(tokens[15], TokenType::KwFloat, "float", 4, 1);
    assertToken(tokens[16], TokenType::Identifier, "d", 4, 7);
    assertToken(tokens[17], TokenType::Assign, "=", 4, 9);
-   assertToken(tokens[18], TokenType::Invalid, "1.2__3", 4, 11);
-   assertToken(tokens[19], TokenType::Newline, "\\n", 4, 17);
+   assertToken(tokens[18], TokenType::Invalid, "1.2_3", 4, 11);
+   assertToken(tokens[19], TokenType::Newline, "\\n", 4, 16);
 
    assertToken(tokens[20], TokenType::EndOfFile, "", 5, 1);
+}
+
+
+TEST(LexerNumbers, TokenizesMinusSeparatelyFromIntegerAndFloat) {
+   const auto tokens = tokenizeString("signs.djm", "-42-3.5 ->");
+
+   ASSERT_EQ(tokens.size(), 6u);
+   assertToken(tokens[0], TokenType::Minus, "-", 1, 1);
+   EXPECT_FALSE(tokens[0].hasValue());
+   assertToken(tokens[1], TokenType::IntLiteral, "42", 1, 2);
+   EXPECT_EQ(std::get<int64_t>(tokens[1].value()), 42);
+   assertToken(tokens[2], TokenType::Minus, "-", 1, 4);
+   assertToken(tokens[3], TokenType::FloatLiteral, "3.5", 1, 5);
+   EXPECT_DOUBLE_EQ(std::get<double>(tokens[3].value()), 3.5);
+   assertToken(tokens[4], TokenType::Arrow, "->", 1, 9);
+   assertToken(tokens[5], TokenType::EndOfFile, "", 1, 11);
+}
+
+TEST(LexerNumbers, KeepsDotSeparateUnlessFollowedByDigit) {
+   const auto tokens = tokenizeString("dots.djm", "42.length() 3.5");
+
+   ASSERT_EQ(tokens.size(), 7u);
+   assertToken(tokens[0], TokenType::IntLiteral, "42", 1, 1);
+   assertToken(tokens[1], TokenType::Dot, ".", 1, 3);
+   assertToken(tokens[2], TokenType::Identifier, "length", 1, 4);
+   assertToken(tokens[3], TokenType::LParen, "(", 1, 10);
+   assertToken(tokens[4], TokenType::RParen, ")", 1, 11);
+   assertToken(tokens[5], TokenType::FloatLiteral, "3.5", 1, 13);
+   assertToken(tokens[6], TokenType::EndOfFile, "", 1, 16);
 }

@@ -11,30 +11,30 @@
 TEST(UserClass, UserClassTokenization) {
    const auto tokens = tokenizeFile("tests/lexer_user_class_test.djm");
 
-   assertToken(tokens[0], TokenType::KwClass, "class", 1, 1);
+   assertToken(tokens[0], TokenType::Identifier, "class", 1, 1);
    assertToken(tokens[1], TokenType::Identifier, "User", 1, 7);
    assertToken(tokens[2], TokenType::LBrace, "{", 1, 12);
    assertToken(tokens[3], TokenType::Newline, "\\n", 1, 13);
 
-   assertToken(tokens[4], TokenType::KwPrivate, "private", 2, 4);
+   assertToken(tokens[4], TokenType::Identifier, "private", 2, 4);
    assertToken(tokens[5], TokenType::Identifier, "name", 2, 12);
    assertToken(tokens[6], TokenType::Colon, ":", 2, 16);
    assertToken(tokens[7], TokenType::KwString, "string", 2, 18);
    assertToken(tokens[8], TokenType::Newline, "\\n", 2, 24);
 
-   assertToken(tokens[9], TokenType::KwPrivate, "private", 3, 4);
+   assertToken(tokens[9], TokenType::Identifier, "private", 3, 4);
    assertToken(tokens[10], TokenType::Identifier, "age", 3, 12);
    assertToken(tokens[11], TokenType::Colon, ":", 3, 15);
    assertToken(tokens[12], TokenType::KwInt, "int", 3, 17);
    assertToken(tokens[13], TokenType::Newline, "\\n", 3, 20);
 
-   assertToken(tokens[14], TokenType::KwPrivate, "private", 4, 4);
+   assertToken(tokens[14], TokenType::Identifier, "private", 4, 4);
    assertToken(tokens[15], TokenType::Identifier, "isActive", 4, 12);
    assertToken(tokens[16], TokenType::Colon, ":", 4, 20);
    assertToken(tokens[17], TokenType::KwBool, "bool", 4, 22);
    assertToken(tokens[18], TokenType::Newline, "\\n", 4, 26);
 
-   assertToken(tokens[19], TokenType::KwPrivate, "private", 5, 4);
+   assertToken(tokens[19], TokenType::Identifier, "private", 5, 4);
    assertToken(tokens[20], TokenType::Identifier, "country", 5, 12);
    assertToken(tokens[21], TokenType::Colon, ":", 5, 19);
    assertToken(tokens[22], TokenType::KwString, "string", 5, 21);
@@ -42,7 +42,7 @@ TEST(UserClass, UserClassTokenization) {
 
    assertToken(tokens[24], TokenType::Newline, "\\n", 6, 1);
 
-   assertToken(tokens[25], TokenType::KwStatic, "static", 7, 4);
+   assertToken(tokens[25], TokenType::Identifier, "static", 7, 4);
    assertToken(tokens[26], TokenType::Identifier, "userCount", 7, 11);
    assertToken(tokens[27], TokenType::Colon, ":", 7, 20);
    assertToken(tokens[28], TokenType::KwInt, "int", 7, 22);
@@ -251,7 +251,7 @@ TEST(UserClass, UserClassTokenization) {
    assertToken(tokens[202], TokenType::RBrace, "}", 36, 4);
    assertToken(tokens[203], TokenType::Newline, "\\n", 36, 5);
 
-   assertToken(tokens[204], TokenType::KwStatic, "static", 37, 4);
+   assertToken(tokens[204], TokenType::Identifier, "static", 37, 4);
    assertToken(tokens[205], TokenType::KwFun, "fun", 37, 11);
    assertToken(tokens[206], TokenType::Identifier, "getUserCount", 37, 15);
    assertToken(tokens[207], TokenType::LParen, "(", 37, 27);
@@ -290,20 +290,20 @@ TEST(UserClass, UserClassTokenization) {
    assertToken(tokens[236], TokenType::Identifier, "other", 41, 27);
    assertToken(tokens[237], TokenType::Dot, ".", 41, 32);
    assertToken(tokens[238], TokenType::Identifier, "name", 41, 33);
-   assertToken(tokens[239], TokenType::LogicAnd, "&&", 41, 38);
-   assertToken(tokens[240], TokenType::KwThis, "this", 41, 41);
-   assertToken(tokens[241], TokenType::Dot, ".", 41, 45);
-   assertToken(tokens[242], TokenType::Identifier, "age", 41, 46);
-   assertToken(tokens[243], TokenType::Equal, "==", 41, 50);
-   assertToken(tokens[244], TokenType::Identifier, "other", 41, 53);
-   assertToken(tokens[245], TokenType::Dot, ".", 41, 58);
-   assertToken(tokens[246], TokenType::Identifier, "age", 41, 59);
-   assertToken(tokens[247], TokenType::LogicAnd, "&&", 41, 63);
-   assertToken(tokens[248], TokenType::KwThis, "this", 41, 66);
-   assertToken(tokens[249], TokenType::Dot, ".", 41, 70);
-   assertToken(tokens[250], TokenType::Identifier, "country", 41, 71);
-   assertToken(tokens[251], TokenType::Equal, "==", 41, 79);
-   assertToken(tokens[252], TokenType::Newline, "\\n", 41, 81);
+   assertToken(tokens[239], TokenType::LogicAnd, "and", 41, 38);
+   assertToken(tokens[240], TokenType::KwThis, "this", 41, 42);
+   assertToken(tokens[241], TokenType::Dot, ".", 41, 46);
+   assertToken(tokens[242], TokenType::Identifier, "age", 41, 47);
+   assertToken(tokens[243], TokenType::Equal, "==", 41, 51);
+   assertToken(tokens[244], TokenType::Identifier, "other", 41, 54);
+   assertToken(tokens[245], TokenType::Dot, ".", 41, 59);
+   assertToken(tokens[246], TokenType::Identifier, "age", 41, 60);
+   assertToken(tokens[247], TokenType::LogicAnd, "and", 41, 64);
+   assertToken(tokens[248], TokenType::KwThis, "this", 41, 68);
+   assertToken(tokens[249], TokenType::Dot, ".", 41, 72);
+   assertToken(tokens[250], TokenType::Identifier, "country", 41, 73);
+   assertToken(tokens[251], TokenType::Equal, "==", 41, 81);
+   assertToken(tokens[252], TokenType::Newline, "\\n", 41, 83);
 
    assertToken(tokens[253], TokenType::Identifier, "other", 42, 7);
    assertToken(tokens[254], TokenType::Dot, ".", 42, 12);

@@ -10,41 +10,14 @@
 
 namespace {
 
-std::string removeUnderscores(const std::string& text) {
-   std::string result;
-   result.reserve(text.size());
-
-   for (char c : text) {
-      if (c != '_') {
-         result.push_back(c);
-      }
-   }
-
-   return result;
-}
-
 int64_t parseIntLiteral(const std::string& text) {
-   std::string normalized = removeUnderscores(text);
-   
    int64_t result = 0;
-   bool negative = false;
-   size_t start = 0;
-
-   if (!normalized.empty() && normalized[0] == '-') {
-      negative = true;
-      start = 1;
-   }
-
-   for (size_t i = start; i < normalized.size(); ++i) {
-      if (normalized[i] < '0' || normalized[i] > '9') {
+   for (char c : text) {
+      if (!isDigit(c)) {
          throw std::invalid_argument("Niedozwolony znak w liczbie");
       }
 
-      int digit = normalized[i] - '0';
-
-      //if (result * 10 + digit > INT64_MAX)
-      //if (result * 10 > INT64_MAX - digit)
-      //if (result > (INT64_MAX - digit) / 10)
+      const int digit = c - '0';
       if (result > (INT64_MAX - digit) / 10) {
          throw std::out_of_range("Liczba wykracza poza zakres int64");
       }
@@ -52,37 +25,29 @@ int64_t parseIntLiteral(const std::string& text) {
       result = result * 10 + digit;
    }
 
-   return negative ? -result : result;
+   return result;
 }
 
 double parseFloatLiteral(const std::string& text) {
-   std::string normalized = removeUnderscores(text);
-   
    double result = 0.0;
    size_t i = 0;
-   bool negative = false;
 
-   if (!normalized.empty() && normalized[0] == '-') {
-      negative = true;
-      i = 1;
+   while (i < text.size() && text[i] != '.') {
+      result = result * 10.0 + (text[i] - '0');
+      ++i;
    }
 
-   while (i < normalized.size() && normalized[i] != '.') {
-      result = result * 10.0 + (normalized[i] - '0');
-      i++;
-   }
-
-   if (i < normalized.size() && normalized[i] == '.') {
-      i++;
+   if (i < text.size()) {
+      ++i;
       double weight = 0.1;
-      while (i < normalized.size()) {
-         result += (normalized[i] - '0') * weight;
+      while (i < text.size()) {
+         result += (text[i] - '0') * weight;
          weight /= 10.0;
-         i++;
+         ++i;
       }
    }
 
-   return negative ? -result : result;
+   return result;
 }
 
 bool isValidSimpleEscape(char c) {
@@ -111,20 +76,49 @@ char decodeSimpleEscape(char c) {
 } // namespace
 
 Lexer::Lexer(CharSource& source)
-   : source_(source) {}
+   : source_(source),
+     location_(source_.currentLocation()),
+     current_(source_.read()),
+     nextLocation_(source_.currentLocation()),
+     next_(current_ ? source_.read() : std::nullopt) {}
+
+char Lexer::advance() {
+   const char consumed = *current_;
+   current_ = next_;
+   location_ = nextLocation_;
+   if (current_) {
+      nextLocation_ = source_.currentLocation();
+      next_ = source_.read();
+   }
+   return consumed;
+}
+
+bool Lexer::match(char expected) {
+   if (current_ != expected) {
+      return false;
+   }
+   advance();
+   return true;
+}
 
 Token Lexer::nextToken() {
-   if (auto token = skipIgnored()) {
-      return *token;
+   std::optional<Token> error;
+   while (skipWhitespace() || skipComment(error)) {
    }
 
-   SourceLocation start = source_.currentLocation();
+   if (error) {
+      return *error;
+   }
 
-   if (source_.isAtEnd()) {
+   const SourceLocation start = location_;
+   if (!current_) {
       return makeToken(TokenType::EndOfFile, "", start);
    }
 
-   char c = source_.advance();
+   const char c = advance();
+   if (c == '\n') {
+      return makeToken(TokenType::Newline, "\\n", start);
+   }
 
    if (auto token = readSymbolOrOperator(c, start)) {
       return *token;
@@ -149,78 +143,48 @@ Token Lexer::nextToken() {
    return makeInvalidToken(std::string(1, c), start);
 }
 
-std::optional<Token> Lexer::skipIgnored() {
-   while (!source_.isAtEnd()) {
-      char c = source_.peek();
-
-      if (isWhiteSpace(c)) {
-         skipWhitespace();
-         continue;
-      }
-
-      if (c == '/' && source_.peekNext() == '/') {
-         skipLineComment();
-         continue;
-      }
-
-      if (c == '/' && source_.peekNext() == '*') {
-         if (auto token = skipBlockComment()) {
-            return token;
-         }
-
-         continue;
-      }
-
-      if (c == '\n') {
-         return readNewline();
-      }
-
-      break;
+bool Lexer::skipWhitespace() {
+   if (!current_) {
+      return false;
    }
 
-   return std::nullopt;
+   const bool continuedLine = *current_ == '\n' && (parenDepth_ > 0 || bracketDepth_ > 0);
+   if (!isWhiteSpace(*current_) && !continuedLine) {
+      return false;
+   }
+
+   advance();
+   return true;
 }
 
-void Lexer::skipWhitespace() {
-   while (!source_.isAtEnd() && isWhiteSpace(source_.peek())) {
-      source_.advance();
+bool Lexer::skipComment(std::optional<Token>& error) {
+   if (current_ != '/') {
+      return false;
    }
-}
 
-void Lexer::skipLineComment() {
-   while (!source_.isAtEnd() && source_.peek() != '\n') {
-      source_.advance();
-   }
-}
-
-std::optional<Token> Lexer::skipBlockComment() {
-   SourceLocation start = source_.currentLocation();
-
-   source_.advance(); // /
-   source_.advance(); // *
-
-   while (!source_.isAtEnd()) {
-      if (source_.peek() == '*' && source_.peekNext() == '/') {
-         source_.advance(); // *
-         source_.advance(); // /
-         return std::nullopt;
+   if (next_ == '/') {
+      while (current_ && current_ != '\n') {
+         advance();
       }
-
-      source_.advance();
+      return true;
    }
 
-   return makeInvalidToken("unterminated block comment", start);
-}
-
-std::optional<Token> Lexer::readNewline() {
-   SourceLocation start = source_.currentLocation();
-   source_.advance();
-
-   if (parenDepth_ > 0 || bracketDepth_ > 0) {
-      return std::nullopt;
+   if (next_ != '*') {
+      return false;
    }
 
-   return makeToken(TokenType::Newline, "\\n", start);
+   const SourceLocation start = location_;
+   advance(); // /
+   advance(); // *
+
+   while (current_) {
+      if (advance() == '*' && match('/')) {
+         return true;
+      }
+   }
+
+   error = makeInvalidToken("unterminated block comment", start);
+   return true;
 }
 
 std::optional<Token> Lexer::readSymbolOrOperator(char c, SourceLocation start) {
@@ -263,9 +227,6 @@ std::optional<Token> Lexer::readSymbolOrOperator(char c, SourceLocation start) {
       case '?':
          return makeToken(TokenType::OpFilter, "?", start);
 
-      case '%':
-         return makeToken(TokenType::OpGroup, "%", start);
-
       case '+':
          return makeToken(TokenType::Plus, "+", start);
 
@@ -279,61 +240,42 @@ std::optional<Token> Lexer::readSymbolOrOperator(char c, SourceLocation start) {
          return makeToken(TokenType::Power, "^", start);
 
       case '-':
-         if (source_.peek() == '>') {
-            source_.advance();
+         if (match('>')) {
             return makeToken(TokenType::Arrow, "->", start);
          }
 
          return makeToken(TokenType::Minus, "-", start);
 
       case '!':
-         if (source_.peek() == '=') {
-            source_.advance();
+         if (match('=')) {
             return makeToken(TokenType::NotEqual, "!=", start);
          }
 
          return makeToken(TokenType::Not, "!", start);
 
       case '=':
-         if (source_.peek() == '=') {
-            source_.advance();
+         if (match('=')) {
             return makeToken(TokenType::Equal, "==", start);
          }
 
          return makeToken(TokenType::Assign, "=", start);
 
       case '<':
-         if (source_.peek() == '=') {
-            source_.advance();
+         if (match('=')) {
             return makeToken(TokenType::LessEqual, "<=", start);
          }
 
          return makeToken(TokenType::Less, "<", start);
 
       case '>':
-         if (source_.peek() == '=') {
-            source_.advance();
+         if (match('=')) {
             return makeToken(TokenType::GreaterEqual, ">=", start);
          }
 
          return makeToken(TokenType::Greater, ">", start);
 
-      case '&':
-         if (source_.peek() == '&') {
-            source_.advance();
-            return makeToken(TokenType::LogicAnd, "&&", start);
-         }
-
-         return makeInvalidToken("&", start);
-
       case '|':
-         if (source_.peek() == '|') {
-            source_.advance();
-            return makeToken(TokenType::LogicOr, "||", start);
-         }
-
-         if (source_.peek() == '>') {
-            source_.advance();
+         if (match('>')) {
             return makeToken(TokenType::OpMap, "|>", start);
          }
 
@@ -348,22 +290,22 @@ Token Lexer::readStringLiteral(SourceLocation start) {
    std::string lexeme = "\"";
    std::string value;
 
-   while (!source_.isAtEnd() && source_.peek() != '"') {
-      char c = source_.peek();
+   while (current_ && current_ != '"') {
+      char c = *current_;
 
       if (c == '\n') {
          return makeInvalidToken(lexeme, start);
       }
 
-      source_.advance();
+      advance();
       lexeme.push_back(c);
 
       if (c == '\\') {
-         if (source_.isAtEnd()) {
+         if (!current_) {
             return makeInvalidToken(lexeme, start);
          }
 
-         char escaped = source_.advance();
+         char escaped = advance();
          lexeme.push_back(escaped);
 
          if (!isValidSimpleEscape(escaped)) {
@@ -376,11 +318,11 @@ Token Lexer::readStringLiteral(SourceLocation start) {
       }
    }
 
-   if (source_.isAtEnd()) {
+   if (!current_) {
       return makeInvalidToken(lexeme, start);
    }
 
-   lexeme.push_back(source_.advance()); // "
+   lexeme.push_back(advance()); // "
 
    return makeStringToken(lexeme, start, value);
 }
@@ -389,19 +331,19 @@ Token Lexer::readCharLiteral(SourceLocation start) {
    std::string lexeme = "'";
    char value = '\0';
 
-   if (source_.isAtEnd() || source_.peek() == '\n') {
+   if (!current_ || current_ == '\n') {
       return makeInvalidToken(lexeme, start);
    }
 
-   char c = source_.advance();
+   char c = advance();
    lexeme.push_back(c);
 
    if (c == '\\') {
-      if (source_.isAtEnd()) {
+      if (!current_) {
          return makeInvalidToken(lexeme, start);
       }
 
-      char escaped = source_.advance();
+      char escaped = advance();
       lexeme.push_back(escaped);
 
       if (!isValidSimpleEscape(escaped)) {
@@ -417,66 +359,33 @@ Token Lexer::readCharLiteral(SourceLocation start) {
       value = c;
    }
 
-   if (source_.isAtEnd() || source_.peek() != '\'') {
+   if (!current_ || current_ != '\'') {
       return makeInvalidToken(lexeme, start);
    }
 
-   lexeme.push_back(source_.advance()); // '
+   lexeme.push_back(advance()); // '
 
    return makeCharToken(lexeme, start, value);
 }
 
 Token Lexer::readNumberLiteral(char first, SourceLocation start) {
-   std::string lexeme;
-   lexeme.push_back(first);
-
-   char lastChar = first;
+   std::string lexeme(1, first);
    bool hasDot = false;
-   bool isError = false;
 
-   while (!source_.isAtEnd()) {
-      char c = source_.peek();
-
-      if (isDigit(c)) {
-         lexeme.push_back(source_.advance());
-         lastChar = c;
-      } 
-      else if (c == '_') {
-         if (lastChar == '_') isError = true;
-         if (lastChar == '.') isError = true;
-
-         lexeme.push_back(source_.advance());
-         lastChar = c;
-      } 
-      else if (c == '.') {
-         if (hasDot) break;
-         if (lastChar == '_') isError = true;
-
-         if (!isDigit(source_.peekNext())) {
-            break; 
-         }
-
-         lexeme.push_back(source_.advance());
-         lastChar = c;
+   while (current_) {
+      if (isDigit(*current_)) {
+         lexeme.push_back(advance());
+      } else if (current_ == '.' && !hasDot && next_ && isDigit(*next_)) {
+         lexeme.push_back(advance());
          hasDot = true;
-      } 
-      else if (isAlpha(c)) {
-         isError = true;
-         lexeme.push_back(source_.advance());
-         lastChar = c;
-      } 
-      else {
+      } else {
          break;
       }
    }
 
-   if (lastChar == '_') {
-      isError = true;
-   }
-
-   if (isError) {
-      while (!source_.isAtEnd() && (isAlphaNumeric(source_.peek()) || source_.peek() == '_' || source_.peek() == '.')) {
-         lexeme.push_back(source_.advance());
+   if (current_ && isAlphaNumericOrUnderscore(*current_)) {
+      while (current_ && (isAlphaNumericOrUnderscore(*current_) || current_ == '.')) {
+         lexeme.push_back(advance());
       }
       return makeInvalidToken(lexeme, start);
    }
@@ -495,8 +404,8 @@ Token Lexer::readIdentifierOrKeyword(char first, SourceLocation start) {
    std::string lexeme;
    lexeme.push_back(first);
 
-   while (!source_.isAtEnd() && isAlphaNumericOrUnderscore(source_.peek())) {
-      lexeme.push_back(source_.advance());
+   while (current_ && isAlphaNumericOrUnderscore(*current_)) {
+      lexeme.push_back(advance());
    }
 
    TokenType type = keywordType(lexeme);

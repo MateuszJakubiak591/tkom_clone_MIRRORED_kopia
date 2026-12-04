@@ -8,8 +8,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 ########################################################################
 add_library(djm_core
-   src/source/StringSource.cpp
-   src/source/FileSource.cpp
+   src/source/CharSource.cpp
 
    src/lexer/Token.cpp
    src/lexer/Lexer.cpp

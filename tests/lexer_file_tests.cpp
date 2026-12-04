@@ -2,8 +2,10 @@
 #include "TestsUtils.hpp"
 
 #include "lexer/Token.hpp"
+#include "source/CharSource.hpp"
 
 #include <fstream>
+#include <sstream>
 #include <string>
 
 TEST(FileSource, FileSourceSimpleDeclaration) {
@@ -61,4 +63,68 @@ static void testFileSourceWithFunction() {
    assertToken(tokens[20], TokenType::RBrace, "}", 3, 1);
    assertToken(tokens[21], TokenType::Newline, "\\n", 3, 2);
    assertToken(tokens[22], TokenType::EndOfFile, "", 4, 1);
+}
+
+
+TEST(CharSource, TracksPositionWhileReading) {
+   std::istringstream input("a\nb");
+   CharSource source(input, "inline.djm");
+
+   EXPECT_EQ(source.currentLocation(), (SourceLocation{"inline.djm", 1, 1}));
+   EXPECT_EQ(source.read(), 'a');
+   EXPECT_EQ(source.currentLocation(), (SourceLocation{"inline.djm", 1, 2}));
+   EXPECT_EQ(source.read(), '\n');
+   EXPECT_EQ(source.currentLocation(), (SourceLocation{"inline.djm", 2, 1}));
+   EXPECT_EQ(source.read(), 'b');
+   EXPECT_EQ(source.read(), std::nullopt);
+   EXPECT_EQ(source.currentLocation(), (SourceLocation{"inline.djm", 2, 2}));
+}
+
+TEST(CharSource, DistinguishesNullByteFromEndOfInput) {
+   std::istringstream input(std::string(1, '\0'));
+   CharSource source(input, "null.djm");
+
+   EXPECT_EQ(source.read(), '\0');
+   EXPECT_EQ(source.read(), std::nullopt);
+}
+
+TEST(CharSource, EmptyInputStartsAtEnd) {
+   std::istringstream input;
+   CharSource source(input, "empty.djm");
+
+   EXPECT_EQ(source.read(), std::nullopt);
+   EXPECT_EQ(source.currentLocation(), (SourceLocation{"empty.djm", 1, 1}));
+}
+
+TEST(CharSource, TokensShareFilenameAfterInputIsDestroyed) {
+   const auto tokens = tokenizeString("example.djm", "int x");
+   ASSERT_GE(tokens.size(), 2u);
+
+   const auto& first = tokens[0].location().filename();
+   const auto& second = tokens[1].location().filename();
+   EXPECT_EQ(first, "example.djm");
+   EXPECT_EQ(&first, &second);
+}
+
+TEST(LexerIgnoredInput, SkipsMixedWhitespaceAndCommentsInsideParentheses) {
+   const auto tokens = tokenizeString(
+      "comments.djm", "( \t/* block */ // line\n\n  8/2)\n"
+   );
+
+   ASSERT_EQ(tokens.size(), 7u);
+   assertToken(tokens[0], TokenType::LParen, "(", 1, 1);
+   assertToken(tokens[1], TokenType::IntLiteral, "8", 3, 3);
+   assertToken(tokens[2], TokenType::Divide, "/", 3, 4);
+   assertToken(tokens[3], TokenType::IntLiteral, "2", 3, 5);
+   assertToken(tokens[4], TokenType::RParen, ")", 3, 6);
+   assertToken(tokens[5], TokenType::Newline, "\\n", 3, 7);
+   assertToken(tokens[6], TokenType::EndOfFile, "", 4, 1);
+}
+
+TEST(LexerIgnoredInput, ReportsUnterminatedBlockCommentAtOpeningSlash) {
+   const auto tokens = tokenizeString("comments.djm", "  /* open\n");
+
+   ASSERT_EQ(tokens.size(), 2u);
+   assertToken(tokens[0], TokenType::Invalid, "unterminated block comment", 1, 3);
+   assertToken(tokens[1], TokenType::EndOfFile, "", 2, 1);
 }

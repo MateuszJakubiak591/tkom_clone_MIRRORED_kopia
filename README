@@ -9,3 +9,23 @@
 
 3. Aby uruchomić lekser na pliku program.djm należy użyć komendy:
 ###### docker run --rm djm-interpreter ./build/djm ./src/program.djm ######
+
+
+4. Aby skonfigurować i skompilować projekt lokalnie (Linux lub WSL), wykonaj
+   w głównym katalogu repozytorium:
+
+       cmake -S . -B build
+       cmake --build build --parallel
+
+   Potrzebujesz CMake 3.16 lub nowszego, kompilatora C++17 i Gita.
+   Przy pierwszej konfiguracji CMake pobiera GoogleTest z GitHuba.
+
+5. Aby uruchomić skompilowany lekser na przykładowym pliku:
+
+       ./build/djm ./src/program.djm
+
+6. Aby uruchomić wszystkie testy po kompilacji:
+
+       ctest --test-dir build --output-on-failure
+
+   Opcja --output-on-failure wypisuje szczegóły nieudanych testów.

@@ -1,15 +1,23 @@
 #pragma once
 
+#include <istream>
+#include <optional>
+#include <string>
+
 #include "source/SourceLocation.hpp"
 
 class CharSource {
 public:
-   virtual ~CharSource() = default;
+   // The input stream must outlive the source.
+   CharSource(std::istream& input, std::string filename);
 
-   virtual char peek() = 0;
-   virtual char peekNext() = 0;
-   virtual char advance() = 0;
+   CharSource(const CharSource&) = delete;
+   CharSource& operator=(const CharSource&) = delete;
 
-   virtual bool isAtEnd() const = 0;
-   virtual SourceLocation currentLocation() const = 0;
+   std::optional<char> read();
+   SourceLocation currentLocation() const;
+
+private:
+   std::istream& input_;
+   SourceLocation location_;
 };

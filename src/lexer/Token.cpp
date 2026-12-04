@@ -104,7 +104,6 @@ Token makeStringToken(const std::string& lexeme, SourceLocation location, std::s
 TokenType keywordType(const std::string& text) {
    static constexpr std::pair<std::string_view, TokenType> keywords[] = {
       {"int", TokenType::KwInt},
-      {"uint", TokenType::KwUint},
       {"float", TokenType::KwFloat},
       {"bool", TokenType::KwBool},
       {"char", TokenType::KwChar},
@@ -112,14 +111,12 @@ TokenType keywordType(const std::string& text) {
       {"list", TokenType::KwList},
       {"void", TokenType::KwVoid},
 
-      {"class", TokenType::KwClass},
       {"fun", TokenType::KwFun},
       {"return", TokenType::KwReturn},
       {"mut", TokenType::KwMut},
-      {"private", TokenType::KwPrivate},
-      {"static", TokenType::KwStatic},
 
       {"if", TokenType::KwIf},
+      {"elseif", TokenType::KwElseIf},
       {"else", TokenType::KwElse},
       {"while", TokenType::KwWhile},
       {"for", TokenType::KwFor},
@@ -134,9 +131,8 @@ TokenType keywordType(const std::string& text) {
 
       {"as", TokenType::OpAs},
       {"contains", TokenType::OpContains},
-      {"count", TokenType::OpCount},
-      {"reverse", TokenType::OpReverse},
-      {"flatten", TokenType::OpFlatten}
+      {"and", TokenType::LogicAnd},
+      {"or", TokenType::LogicOr},
    };
 
    for (const auto& [kw, type] : keywords) {
@@ -163,7 +159,6 @@ std::string tokenTypeToString(TokenType type) {
       case TokenType::Identifier: return "Identifier";
 
       case TokenType::KwInt: return "KwInt";
-      case TokenType::KwUint: return "KwUint";
       case TokenType::KwFloat: return "KwFloat";
       case TokenType::KwBool: return "KwBool";
       case TokenType::KwChar: return "KwChar";
@@ -171,14 +166,12 @@ std::string tokenTypeToString(TokenType type) {
       case TokenType::KwList: return "KwList";
       case TokenType::KwVoid: return "KwVoid";
 
-      case TokenType::KwClass: return "KwClass";
       case TokenType::KwFun: return "KwFun";
       case TokenType::KwReturn: return "KwReturn";
       case TokenType::KwMut: return "KwMut";
-      case TokenType::KwPrivate: return "KwPrivate";
-      case TokenType::KwStatic: return "KwStatic";
 
       case TokenType::KwIf: return "KwIf";
+      case TokenType::KwElseIf: return "KwElseIf";
       case TokenType::KwElse: return "KwElse";
       case TokenType::KwWhile: return "KwWhile";
       case TokenType::KwFor: return "KwFor";
@@ -190,12 +183,8 @@ std::string tokenTypeToString(TokenType type) {
 
       case TokenType::OpAs: return "OpAs";
       case TokenType::OpContains: return "OpContains";
-      case TokenType::OpCount: return "OpCount";
-      case TokenType::OpReverse: return "OpReverse";
-      case TokenType::OpFlatten: return "OpFlatten";
       case TokenType::OpMap: return "OpMap";
       case TokenType::OpFilter: return "OpFilter";
-      case TokenType::OpGroup: return "OpGroup";
 
       case TokenType::Plus: return "Plus";
       case TokenType::Minus: return "Minus";

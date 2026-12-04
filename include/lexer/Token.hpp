@@ -20,7 +20,6 @@ enum class TokenType {
    Identifier,
 
    KwInt,
-   KwUint,
    KwFloat,
    KwBool,
    KwChar,
@@ -28,14 +27,12 @@ enum class TokenType {
    KwList,
    KwVoid,
 
-   KwClass,
    KwFun,
    KwReturn,
    KwMut,
-   KwPrivate,
-   KwStatic,
 
    KwIf,
+   KwElseIf,
    KwElse,
    KwWhile,
    KwFor,
@@ -47,12 +44,8 @@ enum class TokenType {
 
    OpAs,
    OpContains,
-   OpCount,
-   OpReverse,
-   OpFlatten,
    OpMap,
    OpFilter,
-   OpGroup,
 
    Plus,
    Minus,

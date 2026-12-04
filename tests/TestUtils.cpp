@@ -1,11 +1,13 @@
 #include "TestsUtils.hpp"
 
 #include "lexer/Lexer.hpp"
-#include "source/StringSource.hpp"
-#include "source/FileSource.hpp"
+#include "source/CharSource.hpp"
 
 #include <gtest/gtest.h>
+#include <fstream>
 #include <iostream>
+#include <sstream>
+#include <stdexcept>
 
 void runTest(const std::string& name, void (*testFunction)()) {
    std::cout << "[ RUN      ] " << name << "\n";
@@ -13,11 +15,8 @@ void runTest(const std::string& name, void (*testFunction)()) {
    std::cout << "[       OK ] " << name << "\n";
 }
 
-std::vector<Token> tokenizeString(
-   const std::string& filename,
-   const std::string& code
-) {
-   StringSource source(filename, code);
+static std::vector<Token> tokenize(std::istream& input, const std::string& filename) {
+   CharSource source(input, filename);
    Lexer lexer(source);
 
    std::vector<Token> tokens;
@@ -34,22 +33,17 @@ std::vector<Token> tokenizeString(
    return tokens;
 }
 
+std::vector<Token> tokenizeString(const std::string& filename, const std::string& code) {
+   std::istringstream input(code);
+   return tokenize(input, filename);
+}
+
 std::vector<Token> tokenizeFile(const std::string& filename) {
-   FileSource source(filename);
-   Lexer lexer(source);
-
-   std::vector<Token> tokens;
-
-   while (true) {
-      Token token = lexer.nextToken();
-      tokens.push_back(token);
-
-      if (token.type() == TokenType::EndOfFile) {
-         break;
-      }
+   std::ifstream input(filename, std::ios::binary);
+   if (!input) {
+      throw std::runtime_error("Nie można otworzyć pliku: " + filename);
    }
-
-   return tokens;
+   return tokenize(input, filename);
 }
 
 void assertToken(
