@@ -59,12 +59,13 @@ int main(int argc, char** argv) {
             break;
          }
 
-         if (token.type() == TokenType::Invalid) {
-            std::cerr << "Niepoprawny token: " << token.lexeme() << "\n";
-         }
-
          i++;
       }
+   } catch (const LexicalError& error) {
+      const auto& location = error.location();
+      std::cerr << location.filename() << ':' << location.line << ':' << location.column
+                << ": " << error.what() << " (" << error.lexeme() << ")\n";
+      return 1;
    } catch (const std::exception& e) {
       std::cerr << "Błąd: " << e.what() << "\n";
       return 1;

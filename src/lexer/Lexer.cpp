@@ -2,8 +2,10 @@
 
 #include <cstdint>
 #include <optional>
+#include <regex>
 #include <stdexcept>
 #include <string>
+#include <utility>
 
 #include "lexer/CharBasicLib.hpp"
 #include "lexer/Token.hpp"
@@ -13,10 +15,6 @@ namespace {
 int64_t parseIntLiteral(const std::string& text) {
    int64_t result = 0;
    for (char c : text) {
-      if (!isDigit(c)) {
-         throw std::invalid_argument("Niedozwolony znak w liczbie");
-      }
-
       const int digit = c - '0';
       if (result > (INT64_MAX - digit) / 10) {
          throw std::out_of_range("Liczba wykracza poza zakres int64");
@@ -28,23 +26,16 @@ int64_t parseIntLiteral(const std::string& text) {
    return result;
 }
 
-double parseFloatLiteral(const std::string& text) {
+double parseFloatLiteral(const std::string& text, std::size_t decimalPoint) {
    double result = 0.0;
-   size_t i = 0;
-
-   while (i < text.size() && text[i] != '.') {
+   for (std::size_t i = 0; i < decimalPoint; ++i) {
       result = result * 10.0 + (text[i] - '0');
-      ++i;
    }
 
-   if (i < text.size()) {
-      ++i;
-      double weight = 0.1;
-      while (i < text.size()) {
-         result += (text[i] - '0') * weight;
-         weight /= 10.0;
-         ++i;
-      }
+   double weight = 0.1;
+   for (std::size_t i = decimalPoint + 1; i < text.size(); ++i) {
+      result += (text[i] - '0') * weight;
+      weight /= 10.0;
    }
 
    return result;
@@ -75,6 +66,19 @@ char decodeSimpleEscape(char c) {
 
 } // namespace
 
+LexicalError::LexicalError(const std::string& message, std::string lexeme, SourceLocation location)
+   : std::runtime_error(message),
+     lexeme_(std::move(lexeme)),
+     location_(std::move(location)) {}
+
+const std::string& LexicalError::lexeme() const {
+   return lexeme_;
+}
+
+const SourceLocation& LexicalError::location() const {
+   return location_;
+}
+
 Lexer::Lexer(CharSource& source)
    : source_(source),
      location_(source_.currentLocation()),
@@ -102,12 +106,7 @@ bool Lexer::match(char expected) {
 }
 
 Token Lexer::nextToken() {
-   std::optional<Token> error;
-   while (skipWhitespace() || skipComment(error)) {
-   }
-
-   if (error) {
-      return *error;
+   while (skipWhitespace() || skipComment()) {
    }
 
    const SourceLocation start = location_;
@@ -140,16 +139,11 @@ Token Lexer::nextToken() {
       return readIdentifierOrKeyword(c, start);
    }
 
-   return makeInvalidToken(std::string(1, c), start);
+   throw LexicalError("Niedozwolony znak", std::string(1, c), start);
 }
 
 bool Lexer::skipWhitespace() {
-   if (!current_) {
-      return false;
-   }
-
-   const bool continuedLine = *current_ == '\n' && (parenDepth_ > 0 || bracketDepth_ > 0);
-   if (!isWhiteSpace(*current_) && !continuedLine) {
+   if (!current_ || !isWhiteSpace(*current_)) {
       return false;
    }
 
@@ -157,7 +151,7 @@ bool Lexer::skipWhitespace() {
    return true;
 }
 
-bool Lexer::skipComment(std::optional<Token>& error) {
+bool Lexer::skipComment() {
    if (current_ != '/') {
       return false;
    }
@@ -183,30 +177,21 @@ bool Lexer::skipComment(std::optional<Token>& error) {
       }
    }
 
-   error = makeInvalidToken("unterminated block comment", start);
-   return true;
+   throw LexicalError("Niedomknięty komentarz blokowy", "/*", start);
 }
 
 std::optional<Token> Lexer::readSymbolOrOperator(char c, SourceLocation start) {
    switch (c) {
       case '(':
-         ++parenDepth_;
          return makeToken(TokenType::LParen, "(", start);
 
       case ')':
-         if (parenDepth_ > 0) {
-            --parenDepth_;
-         }
          return makeToken(TokenType::RParen, ")", start);
 
       case '[':
-         ++bracketDepth_;
          return makeToken(TokenType::LBracket, "[", start);
 
       case ']':
-         if (bracketDepth_ > 0) {
-            --bracketDepth_;
-         }
          return makeToken(TokenType::RBracket, "]", start);
 
       case '{':
@@ -279,7 +264,7 @@ std::optional<Token> Lexer::readSymbolOrOperator(char c, SourceLocation start) {
             return makeToken(TokenType::OpMap, "|>", start);
          }
 
-         return makeInvalidToken("|", start);
+         throw LexicalError("Niedozwolony operator", "|", start);
 
       default:
          return std::nullopt;
@@ -294,7 +279,7 @@ Token Lexer::readStringLiteral(SourceLocation start) {
       char c = *current_;
 
       if (c == '\n') {
-         return makeInvalidToken(lexeme, start);
+         throw LexicalError("Niedomknięty literał tekstowy", lexeme, start);
       }
 
       advance();
@@ -302,14 +287,14 @@ Token Lexer::readStringLiteral(SourceLocation start) {
 
       if (c == '\\') {
          if (!current_) {
-            return makeInvalidToken(lexeme, start);
+            throw LexicalError("Niedokończona sekwencja specjalna", lexeme, start);
          }
 
          char escaped = advance();
          lexeme.push_back(escaped);
 
          if (!isValidSimpleEscape(escaped)) {
-            return makeInvalidToken(lexeme, start);
+            throw LexicalError("Niedozwolona sekwencja specjalna", lexeme, start);
          }
 
          value.push_back(decodeSimpleEscape(escaped));
@@ -319,7 +304,7 @@ Token Lexer::readStringLiteral(SourceLocation start) {
    }
 
    if (!current_) {
-      return makeInvalidToken(lexeme, start);
+      throw LexicalError("Niedomknięty literał tekstowy", lexeme, start);
    }
 
    lexeme.push_back(advance()); // "
@@ -332,7 +317,7 @@ Token Lexer::readCharLiteral(SourceLocation start) {
    char value = '\0';
 
    if (!current_ || current_ == '\n') {
-      return makeInvalidToken(lexeme, start);
+      throw LexicalError("Niedomknięty literał znaku", lexeme, start);
    }
 
    char c = advance();
@@ -340,27 +325,27 @@ Token Lexer::readCharLiteral(SourceLocation start) {
 
    if (c == '\\') {
       if (!current_) {
-         return makeInvalidToken(lexeme, start);
+         throw LexicalError("Niedokończona sekwencja specjalna", lexeme, start);
       }
 
       char escaped = advance();
       lexeme.push_back(escaped);
 
       if (!isValidSimpleEscape(escaped)) {
-         return makeInvalidToken(lexeme, start);
+         throw LexicalError("Niedozwolona sekwencja specjalna", lexeme, start);
       }
 
       value = decodeSimpleEscape(escaped);
    } else {
       if (c == '\'') {
-         return makeInvalidToken(lexeme, start);
+         throw LexicalError("Pusty literał znaku", lexeme, start);
       }
 
       value = c;
    }
 
    if (!current_ || current_ != '\'') {
-      return makeInvalidToken(lexeme, start);
+      throw LexicalError("Oczekiwano apostrofu zamykającego literał znaku", lexeme, start);
    }
 
    lexeme.push_back(advance()); // '
@@ -369,34 +354,39 @@ Token Lexer::readCharLiteral(SourceLocation start) {
 }
 
 Token Lexer::readNumberLiteral(char first, SourceLocation start) {
+   static const std::regex invalidCharacter("[^0-9.]");
    std::string lexeme(1, first);
-   bool hasDot = false;
 
-   while (current_) {
-      if (isDigit(*current_)) {
+   auto readPart = [&] {
+      while (current_ && isAlphaNumericOrUnderscore(*current_)) {
          lexeme.push_back(advance());
-      } else if (current_ == '.' && !hasDot && next_ && isDigit(*next_)) {
-         lexeme.push_back(advance());
-         hasDot = true;
-      } else {
-         break;
       }
+   };
+
+   readPart();
+   const std::size_t decimalPoint = lexeme.size();
+   if (current_ == '.' && next_ && isDigit(*next_)) {
+      lexeme.push_back(advance());
+      readPart();
    }
 
-   if (current_ && isAlphaNumericOrUnderscore(*current_)) {
-      while (current_ && (isAlphaNumericOrUnderscore(*current_) || current_ == '.')) {
+   if (std::regex_search(lexeme, invalidCharacter)) {
+      while (current_ && (current_ == '.' || isAlphaNumericOrUnderscore(*current_))) {
          lexeme.push_back(advance());
       }
-      return makeInvalidToken(lexeme, start);
+      throw LexicalError("Niepoprawny literał liczbowy", lexeme, start);
+   }
+
+   if (decimalPoint < lexeme.size()) {
+      const double value = parseFloatLiteral(lexeme, decimalPoint);
+      return makeFloatToken(std::move(lexeme), start, value);
    }
 
    try {
-      if (hasDot) {
-         return makeFloatToken(lexeme, start, parseFloatLiteral(lexeme));
-      }
-      return makeIntToken(lexeme, start, parseIntLiteral(lexeme));
-   } catch (const std::exception&) {
-      return makeInvalidToken(lexeme, start);
+      const int64_t value = parseIntLiteral(lexeme);
+      return makeIntToken(std::move(lexeme), start, value);
+   } catch (const std::out_of_range& error) {
+      throw LexicalError(error.what(), lexeme, start);
    }
 }
 

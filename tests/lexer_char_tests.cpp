@@ -5,16 +5,11 @@
 #include <string>
 
 
-TEST(LexerChars, StringsAndChars)  {
-   const std::string code =
-      "char c = ''\n";
-
-   const auto tokens = tokenizeString("invalid_char.djm", code);
-
-   assertToken(tokens[0], TokenType::KwChar, "char", 1, 1);
-   assertToken(tokens[1], TokenType::Identifier, "c", 1, 6);
-   assertToken(tokens[2], TokenType::Assign, "=", 1, 8);
-   assertToken(tokens[3], TokenType::Invalid, "''", 1, 10);
+TEST(LexerChars, InvalidCharLiterals) {
+   assertLexicalError("invalid_char.djm", "char c = ''\n", "''", 1, 10);
+   assertLexicalError("invalid_char.djm", "char c = 'x", "'x", 1, 10);
+   assertLexicalError("invalid_char.djm", "char c = '\n", "'", 1, 10);
+   assertLexicalError("invalid_char.djm", "char c = 'ab'\n", "'a", 1, 10);
 }
 
 static void testValidSimpleCharLiterals() {
@@ -65,45 +60,4 @@ static void testValidSimpleCharLiterals() {
    assertToken(tokens[29], TokenType::Newline, "\\n", 6, 13);
 
    assertToken(tokens[30], TokenType::EndOfFile, "", 7, 1);
-}
-
-static void testInvalidUnterminatedCharAtEndOfFile() {
-   const std::string code =
-      "char c = 'x";
-
-   const auto tokens = tokenizeString("invalid_unterminated_char_eof.djm", code);
-
-   assertToken(tokens[0], TokenType::KwChar, "char", 1, 1);
-   assertToken(tokens[1], TokenType::Identifier, "c", 1, 6);
-   assertToken(tokens[2], TokenType::Assign, "=", 1, 8);
-   assertToken(tokens[3], TokenType::Invalid, "'x", 1, 10);
-}
-
-static void testInvalidUnterminatedCharBeforeNewline() {
-   const std::string code =
-      "char c = '\n";
-
-   const auto tokens = tokenizeString("invalid_unterminated_char_newline.djm", code);
-
-   assertToken(tokens[0], TokenType::KwChar, "char", 1, 1);
-   assertToken(tokens[1], TokenType::Identifier, "c", 1, 6);
-   assertToken(tokens[2], TokenType::Assign, "=", 1, 8);
-   assertToken(tokens[3], TokenType::Invalid, "'", 1, 10);
-}
-
-static void testInvalidTooLongChar() {
-   const std::string code =
-      "char c = 'ab'\n";
-
-   const auto tokens = tokenizeString("invalid_too_long_char.djm", code);
-
-   assertToken(tokens[0], TokenType::KwChar, "char", 1, 1);
-   assertToken(tokens[1], TokenType::Identifier, "c", 1, 6);
-   assertToken(tokens[2], TokenType::Assign, "=", 1, 8);
-   assertToken(tokens[3], TokenType::Invalid, "'a", 1, 10);
-   assertToken(tokens[4], TokenType::Identifier, "b", 1, 12);
-   assertToken(tokens[5], TokenType::Invalid, "'", 1, 13);
-   assertToken(tokens[6], TokenType::Newline, "\\n", 1, 14);
-
-   assertToken(tokens[7], TokenType::EndOfFile, "", 2, 1);
 }

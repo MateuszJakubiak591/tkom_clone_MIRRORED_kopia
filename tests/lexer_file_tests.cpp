@@ -106,25 +106,25 @@ TEST(CharSource, TokensShareFilenameAfterInputIsDestroyed) {
    EXPECT_EQ(&first, &second);
 }
 
-TEST(LexerIgnoredInput, SkipsMixedWhitespaceAndCommentsInsideParentheses) {
+TEST(LexerIgnoredInput, PreservesNewlinesInsideParenthesesAndBrackets) {
    const auto tokens = tokenizeString(
-      "comments.djm", "( \t/* block */ // line\n\n  8/2)\n"
+      "comments.djm", "([ \t/* block */ // line\n\n  8/2])\n"
    );
 
-   ASSERT_EQ(tokens.size(), 7u);
+   ASSERT_EQ(tokens.size(), 11u);
    assertToken(tokens[0], TokenType::LParen, "(", 1, 1);
-   assertToken(tokens[1], TokenType::IntLiteral, "8", 3, 3);
-   assertToken(tokens[2], TokenType::Divide, "/", 3, 4);
-   assertToken(tokens[3], TokenType::IntLiteral, "2", 3, 5);
-   assertToken(tokens[4], TokenType::RParen, ")", 3, 6);
-   assertToken(tokens[5], TokenType::Newline, "\\n", 3, 7);
-   assertToken(tokens[6], TokenType::EndOfFile, "", 4, 1);
+   assertToken(tokens[1], TokenType::LBracket, "[", 1, 2);
+   assertToken(tokens[2], TokenType::Newline, "\\n", 1, 24);
+   assertToken(tokens[3], TokenType::Newline, "\\n", 2, 1);
+   assertToken(tokens[4], TokenType::IntLiteral, "8", 3, 3);
+   assertToken(tokens[5], TokenType::Divide, "/", 3, 4);
+   assertToken(tokens[6], TokenType::IntLiteral, "2", 3, 5);
+   assertToken(tokens[7], TokenType::RBracket, "]", 3, 6);
+   assertToken(tokens[8], TokenType::RParen, ")", 3, 7);
+   assertToken(tokens[9], TokenType::Newline, "\\n", 3, 8);
+   assertToken(tokens[10], TokenType::EndOfFile, "", 4, 1);
 }
 
 TEST(LexerIgnoredInput, ReportsUnterminatedBlockCommentAtOpeningSlash) {
-   const auto tokens = tokenizeString("comments.djm", "  /* open\n");
-
-   ASSERT_EQ(tokens.size(), 2u);
-   assertToken(tokens[0], TokenType::Invalid, "unterminated block comment", 1, 3);
-   assertToken(tokens[1], TokenType::EndOfFile, "", 2, 1);
+   assertLexicalError("comments.djm", "  /* open\n", "/*", 1, 3);
 }

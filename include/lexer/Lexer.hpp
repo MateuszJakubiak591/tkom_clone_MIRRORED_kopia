@@ -1,9 +1,23 @@
 #pragma once
 
 #include <optional>
+#include <stdexcept>
+#include <string>
 
 #include "source/CharSource.hpp"
 #include "lexer/Token.hpp"
+
+class LexicalError : public std::runtime_error {
+public:
+   LexicalError(const std::string& message, std::string lexeme, SourceLocation location);
+
+   const std::string& lexeme() const;
+   const SourceLocation& location() const;
+
+private:
+   std::string lexeme_;
+   SourceLocation location_;
+};
 
 class Lexer {
 public:
@@ -18,13 +32,10 @@ private:
    SourceLocation nextLocation_;
    std::optional<char> next_;
 
-   int parenDepth_ = 0;
-   int bracketDepth_ = 0;
-
    char advance();
    bool match(char expected);
    bool skipWhitespace();
-   bool skipComment(std::optional<Token>& error);
+   bool skipComment();
 
    std::optional<Token> readSymbolOrOperator(char c, SourceLocation start);
 

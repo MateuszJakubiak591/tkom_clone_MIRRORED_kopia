@@ -117,8 +117,8 @@ private:
 Token makeToken(TokenType type, const std::string& lexeme, const SourceLocation& location);
 Token makeInvalidToken(const std::string& lexeme, const SourceLocation& location);
 
-Token makeIntToken(const std::string& lexeme, SourceLocation location, int64_t value);
-Token makeFloatToken(const std::string& lexeme, SourceLocation location, double value);
+Token makeIntToken(std::string lexeme, SourceLocation location, int64_t value);
+Token makeFloatToken(std::string lexeme, SourceLocation location, double value);
 Token makeBoolToken(const std::string& lexeme, SourceLocation location, bool value);
 Token makeCharToken(const std::string& lexeme, SourceLocation location, char value);
 Token makeStringToken(const std::string& lexeme, SourceLocation location, std::string value);

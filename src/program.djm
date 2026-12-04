@@ -1,0 +1,4 @@
+fun abc() -> {
+   int x = 2
+   ab.def()
+}

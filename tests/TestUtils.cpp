@@ -89,6 +89,22 @@ void assertToken(
    EXPECT_EQ(token.value(), expectedValue);
 }
 
+void assertLexicalError(
+   const std::string& filename,
+   const std::string& code,
+   const std::string& lexeme,
+   int line,
+   int column
+) {
+   try {
+      tokenizeString(filename, code);
+      FAIL() << "Expected a lexical error for " << code;
+   } catch (const LexicalError& error) {
+      EXPECT_EQ(error.lexeme(), lexeme);
+      EXPECT_EQ(error.location(), (SourceLocation{filename, line, column}));
+   }
+}
+
 void assertNoInvalidTokens(const std::vector<Token>& tokens) {
    for (const Token& token : tokens) {
       if (token.type() == TokenType::Invalid) {

@@ -113,14 +113,12 @@ TEST(LexerKeywords, RecognizesElseIfAndLogicalWords) {
 }
 
 TEST(LexerKeywords, RejectsFormerSymbolicOperatorsAndKeepsMap) {
-   const auto tokens = tokenizeString("operators.djm", "&& || % |>");
+   assertLexicalError("operators.djm", "&&", "&", 1, 1);
+   assertLexicalError("operators.djm", "||", "|", 1, 1);
+   assertLexicalError("operators.djm", "  %", "%", 1, 3);
 
-   ASSERT_EQ(tokens.size(), 7u);
-   assertToken(tokens[0], TokenType::Invalid, "&", 1, 1);
-   assertToken(tokens[1], TokenType::Invalid, "&", 1, 2);
-   assertToken(tokens[2], TokenType::Invalid, "|", 1, 4);
-   assertToken(tokens[3], TokenType::Invalid, "|", 1, 5);
-   assertToken(tokens[4], TokenType::Invalid, "%", 1, 7);
-   assertToken(tokens[5], TokenType::OpMap, "|>", 1, 9);
-   assertToken(tokens[6], TokenType::EndOfFile, "", 1, 11);
+   const auto tokens = tokenizeString("operators.djm", "|>");
+   ASSERT_EQ(tokens.size(), 2u);
+   assertToken(tokens[0], TokenType::OpMap, "|>", 1, 1);
+   assertToken(tokens[1], TokenType::EndOfFile, "", 1, 3);
 }

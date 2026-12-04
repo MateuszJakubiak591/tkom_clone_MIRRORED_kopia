@@ -40,19 +40,8 @@ TEST(LexerStrings, StringsWithSpaces) {
    assertToken(tokens[5], TokenType::EndOfFile, "", 2, 1);
 }
 
-TEST(LexerStrings, InvalidUntermiantedStrings)  {
-   const std::string code =
-      "string s = \"abc\n";
-   
-   const auto tokens = tokenizeString("invalid_string.djm", code);
-
-   assertToken(tokens[0], TokenType::KwString, "string", 1, 1);
-   assertToken(tokens[1], TokenType::Identifier, "s", 1, 8);
-   assertToken(tokens[2], TokenType::Assign, "=", 1, 10);
-
-
-   assertToken(tokens[3], TokenType::Invalid, "\"abc", 1, 12);
-   EXPECT_EQ(tokens[2].hasValue(), false);
+TEST(LexerStrings, UnterminatedString) {
+   assertLexicalError("invalid_string.djm", "string s = \"abc\n", "\"abc", 1, 12);
 }
 
 TEST(LexerStrings, StringWithEscapes) {

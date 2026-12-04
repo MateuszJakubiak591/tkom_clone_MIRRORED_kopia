@@ -29,4 +29,12 @@ void assertToken(
    const TokenValue& expectedValue = std::monostate{} // Domyślnie brak wartości
 );
 
+void assertLexicalError(
+   const std::string& filename,
+   const std::string& code,
+   const std::string& lexeme,
+   int line,
+   int column
+);
+
 void assertNoInvalidTokens(const std::vector<Token>& tokens);

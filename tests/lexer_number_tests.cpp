@@ -82,39 +82,12 @@ TEST(LexerNumbers, FloatLiterals) {
 }
 
 TEST(LexerNumbers, InvalidNumberLiterals) {
-   const std::string code =
-      "int a = 1_000\n"
-      "int b = 123_\n"
-      "float c = 1_.5\n"
-      "float d = 1.2_3\n";
-
-   const auto tokens = tokenizeString("invalid_number_literals.djm", code);
-
-   assertToken(tokens[0], TokenType::KwInt, "int", 1, 1);
-   assertToken(tokens[1], TokenType::Identifier, "a", 1, 5);
-   assertToken(tokens[2], TokenType::Assign, "=", 1, 7);
-   assertToken(tokens[3], TokenType::Invalid, "1_000", 1, 9);
-   assertToken(tokens[4], TokenType::Newline, "\\n", 1, 14);
-
-   assertToken(tokens[5], TokenType::KwInt, "int", 2, 1);
-   assertToken(tokens[6], TokenType::Identifier, "b", 2, 5);
-   assertToken(tokens[7], TokenType::Assign, "=", 2, 7);
-   assertToken(tokens[8], TokenType::Invalid, "123_", 2, 9);
-   assertToken(tokens[9], TokenType::Newline, "\\n", 2, 13);
-
-   assertToken(tokens[10], TokenType::KwFloat, "float", 3, 1);
-   assertToken(tokens[11], TokenType::Identifier, "c", 3, 7);
-   assertToken(tokens[12], TokenType::Assign, "=", 3, 9);
-   assertToken(tokens[13], TokenType::Invalid, "1_.5", 3, 11);
-   assertToken(tokens[14], TokenType::Newline, "\\n", 3, 15);
-
-   assertToken(tokens[15], TokenType::KwFloat, "float", 4, 1);
-   assertToken(tokens[16], TokenType::Identifier, "d", 4, 7);
-   assertToken(tokens[17], TokenType::Assign, "=", 4, 9);
-   assertToken(tokens[18], TokenType::Invalid, "1.2_3", 4, 11);
-   assertToken(tokens[19], TokenType::Newline, "\\n", 4, 16);
-
-   assertToken(tokens[20], TokenType::EndOfFile, "", 5, 1);
+   assertLexicalError("numbers.djm", "int a = 1_000\n", "1_000", 1, 9);
+   assertLexicalError("numbers.djm", "int b = 123_\n", "123_", 1, 9);
+   assertLexicalError("numbers.djm", "float c = 1_.5\n", "1_.5", 1, 11);
+   assertLexicalError("numbers.djm", "float d = 1.2_3\n", "1.2_3", 1, 11);
+   assertLexicalError("numbers.djm", "int e = 12abc\n", "12abc", 1, 9);
+   assertLexicalError("numbers.djm", "int f = 9223372036854775808\n", "9223372036854775808", 1, 9);
 }
 
 

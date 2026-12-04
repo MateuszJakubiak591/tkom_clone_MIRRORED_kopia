@@ -78,12 +78,12 @@ Token makeInvalidToken(const std::string& lexeme, const SourceLocation& location
    return Token(TokenType::Invalid, lexeme, location);
 }
 
-Token makeIntToken(const std::string& lexeme, SourceLocation location, int64_t value) {
-   return Token(TokenType::IntLiteral, lexeme, location, value);
+Token makeIntToken(std::string lexeme, SourceLocation location, int64_t value) {
+   return Token(TokenType::IntLiteral, std::move(lexeme), location, value);
 }
 
-Token makeFloatToken(const std::string& lexeme, SourceLocation location, double value) {
-   return Token(TokenType::FloatLiteral, lexeme, location, value);
+Token makeFloatToken(std::string lexeme, SourceLocation location, double value) {
+   return Token(TokenType::FloatLiteral, std::move(lexeme), location, value);
 }
 
 Token makeBoolToken(const std::string& lexeme, SourceLocation location, bool value) {
